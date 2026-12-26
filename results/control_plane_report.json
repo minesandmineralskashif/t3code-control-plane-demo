@@ -1,0 +1,80 @@
+{
+  "repo": "pingdotgg/t3code",
+  "verified_release": "v0.1.18",
+  "t3_json_scripts": [
+    "Setup",
+    "Dev",
+    "Test",
+    "Clean"
+  ],
+  "inheritance": {
+    "resolved": {
+      "defaultThreadEnvMode": "worktree",
+      "permissionMode": "Supervised",
+      "t3Connect": true,
+      "worktreeSubmodules": "top-level"
+    },
+    "sources": {
+      "defaultThreadEnvMode": "t3.json",
+      "permissionMode": "project_override",
+      "t3Connect": "environment_setting",
+      "worktreeSubmodules": "t3.json"
+    }
+  },
+  "worktrees": {
+    "worktree_count": 3,
+    "branches": [
+      "main",
+      "t3/claude-oauth-refresh",
+      "t3/codex-stripe-retry"
+    ],
+    "cross_contamination": false,
+    "main_untouched": true,
+    "status": "ISOLATED_OK"
+  },
+  "trap1_permissions": {
+    "trap": "New threads default to Full access",
+    "before_default": {
+      "mode": "Full access",
+      "approval_prompts": 0,
+      "unprompted_high_risk_runs": 2,
+      "git_pre_push_hook_prompted": false
+    },
+    "after_fix": {
+      "mode": "Supervised",
+      "approval_prompts": 3,
+      "unprompted_high_risk_runs": 0,
+      "git_pre_push_hook_prompted": true
+    },
+    "high_risk_blocked": 2
+  },
+  "trap2_remote": {
+    "trap": "Closing desktop window kills local T3 server + t3 connect --for trust check",
+    "desktop_window_closed_server_alive_before": false,
+    "background_service_server_alive_after": true,
+    "direct_lan_max_attachment_gb": 2,
+    "connect_code_match_approved": true,
+    "connect_code_mismatch_rejected": true
+  },
+  "trap3_handoff": {
+    "trap": "Portable handoff drops reasoning traces, raw tool state, and attachments",
+    "source_provider": "Claude Code",
+    "target_provider": "Codex",
+    "total_context_tokens": 6800,
+    "transferred_tokens": 1950,
+    "dropped_tokens": 4850,
+    "transferred_pct": 28.7,
+    "dropped_kinds": [
+      "reasoning_traces",
+      "raw_tool_call_state",
+      "binary_attachments"
+    ],
+    "requirement_coverage_before_pct": 60,
+    "requirement_coverage_after_repeat_pct": 100
+  },
+  "secrets": {
+    "op_references_valid": true,
+    "reference_count": 2,
+    "chat_history_secret_leaks": 0
+  }
+}

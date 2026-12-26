@@ -1,0 +1,37 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "iconPath": "assets/t3-demo-icon.svg",
+  "defaultThreadEnvMode": "worktree",
+  "worktreeSubmodules": "top-level",
+  "ignoreRepositories": [
+    "vendor/archive"
+  ],
+  "scripts": [
+    {
+      "name": "Setup",
+      "command": "python3 verify_demo.py --setup",
+      "icon": "configure",
+      "runOnWorktreeCreate": true,
+      "async": false
+    },
+    {
+      "name": "Dev",
+      "command": "python3 -m http.server 4310 --directory dashboard",
+      "icon": "play",
+      "previewUrl": "http://localhost:4310",
+      "autoOpenPreview": true,
+      "stopOnSettle": true
+    },
+    {
+      "name": "Test",
+      "command": "python3 verify_demo.py",
+      "icon": "test"
+    },
+    {
+      "name": "Clean",
+      "command": "python3 t3code_engine.py --clean-worktrees",
+      "icon": "build",
+      "runOnSettle": true
+    }
+  ]
+}

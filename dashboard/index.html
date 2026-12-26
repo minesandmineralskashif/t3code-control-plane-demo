@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>T3 Code Control Plane — Live Interactive Demo</title>
+<style>
+  :root {
+    --bg: #F7F7F5;
+    --card: #FFFFFF;
+    --ink: #0F172A;
+    --muted: #475569;
+    --border: #E2E8F0;
+    --gold: #FFC400;
+    --blue: #2563EB;
+    --green: #059669;
+    --red: #DC2626;
+    --amber: #D97706;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .topbar {
+    background: #FFFFFF; border-bottom: 2px solid var(--border);
+    padding: 16px 32px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .logo {
+    width: 42px; height: 42px; border-radius: 12px; background: #0F172A; color: #FFC400;
+    display: grid; place-items: center; font-weight: 900; font-size: 20px; letter-spacing: -0.04em;
+  }
+  .brand h1 { margin: 0; font-size: 20px; font-weight: 900; letter-spacing: -0.02em; }
+  .brand .sub { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .badges { display: flex; gap: 10px; align-items: center; }
+  .pill {
+    padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 800;
+    background: #F1F5F9; color: var(--ink); border: 1.5px solid var(--border);
+  }
+  .pill.green { background: #ECFDF5; color: #065F46; border-color: #A7F3D0; }
+  .pill.gold { background: #FEF9C3; color: #854D0E; border-color: #FDE047; }
+  .pill.blue { background: #EFF6FF; color: #1E40AF; border-color: #BFDBFE; }
+
+  .tabs {
+    display: flex; gap: 10px; padding: 16px 32px 0; max-width: 1360px; margin: 0 auto;
+  }
+  .tab {
+    padding: 11px 20px; border-radius: 12px; border: 2px solid var(--border);
+    background: #FFFFFF; color: var(--muted); font-weight: 800; font-size: 14px;
+    cursor: pointer; transition: all .18s ease;
+  }
+  .tab.active {
+    background: #0F172A; color: #FFC400; border-color: #0F172A;
+    box-shadow: 0 6px 18px rgba(15,23,42,0.14);
+  }
+
+  .wrap { max-width: 1360px; margin: 0 auto; padding: 20px 32px 36px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+  .kpi {
+    background: var(--card); border: 2px solid var(--border); border-radius: 16px; padding: 18px 20px;
+    box-shadow: 0 4px 14px rgba(15,23,42,0.04);
+  }
+  .kpi.highlight { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255,196,0,0.22); }
+  .kpi .lbl { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .kpi .val { font-size: 32px; font-weight: 900; margin-top: 6px; letter-spacing: -0.03em; }
+  .kpi .note { font-size: 13px; color: var(--muted); margin-top: 4px; font-weight: 600; }
+
+  .grid2 { display: grid; grid-template-columns: 1.45fr 0.95fr; gap: 20px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card {
+    background: var(--card); border: 2px solid var(--border); border-radius: 18px; padding: 22px;
+    box-shadow: 0 6px 20px rgba(15,23,42,0.05);
+  }
+  .card.gold-ring { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(255,196,0,0.2); }
+  .card h2 { margin: 0 0 14px; font-size: 18px; font-weight: 900; display: flex; align-items: center; justify-content: space-between; }
+
+  .thread-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 13px 15px; border-radius: 13px; background: #F8FAFC; border: 1.5px solid var(--border);
+    margin-bottom: 10px;
+  }
+  .thread-row.selected { border-color: var(--blue); background: #EFF6FF; }
+  .t-title { font-weight: 800; font-size: 14px; }
+  .t-meta { font-size: 12px; color: var(--muted); margin-top: 3px; font-weight: 600; }
+  .tag {
+    padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 800;
+  }
+  .tag.ok { background: #D1FAE5; color: #065F46; }
+  .tag.warn { background: #FEF3C7; color: #92400E; }
+  .tag.err { background: #FEE2E2; color: #991B1B; }
+  .tag.blue { background: #DBEAFE; color: #1E40AF; }
+
+  /* Phone Approval Card */
+  .phone {
+    background: #0F172A; color: #FFFFFF; border-radius: 26px; padding: 20px;
+    border: 4px solid #334155; box-shadow: 0 16px 36px rgba(15,23,42,0.22);
+  }
+  .phone-bar { display: flex; justify-content: space-between; font-size: 12px; color: #94A3B8; font-weight: 700; margin-bottom: 14px; }
+  .phone-box { background: #1E293B; border-radius: 16px; padding: 16px; border: 1.5px solid #334155; }
+  .phone-cmd {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px;
+    background: #0F172A; color: #FFC400; padding: 10px 12px; border-radius: 10px; margin: 10px 0;
+  }
+  .btn-row { display: flex; gap: 10px; margin-top: 12px; }
+  .btn {
+    flex: 1; padding: 11px 14px; border-radius: 11px; border: none; font-weight: 900; font-size: 14px; cursor: pointer;
+  }
+  .btn.approve { background: #10B981; color: #06281E; }
+  .btn.deny { background: #334155; color: #F8FAFC; }
+  .status-banner {
+    margin-top: 12px; padding: 10px 14px; border-radius: 10px; font-weight: 800; font-size: 13px;
+    background: #064E3B; color: #A7F3D0; display: none;
+  }
+
+  /* Bars & Tables */
+  .bar-track { height: 18px; background: #E2E8F0; border-radius: 999px; overflow: hidden; margin: 8px 0 14px; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width .35s ease; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 11px 12px; border-bottom: 1.5px solid var(--border); }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .toggle-btn {
+    padding: 9px 16px; border-radius: 10px; border: 2px solid #0F172A;
+    background: #FFC400; color: #0F172A; font-weight: 900; font-size: 13px; cursor: pointer;
+  }
+  code {
+    background: #F1F5F9; padding: 2px 7px; border-radius: 6px; font-weight: 700; color: #0F172A;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px;
+  }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">T3</div>
+      <div>
+        <h1>T3 Code Control Plane — Live Verification Dashboard</h1>
+        <div class="sub">pingdotgg/t3code v0.1.18 · 112.8K ★ · MIT · Multi-Agent Worktrees + Mobile Approvals</div>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="pill green">8 / 8 CHECKS PASS</span>
+      <span class="pill blue">3 GIT WORKTREES ISOLATED</span>
+      <span class="pill gold">0 SECRET LEAKS</span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="control">1. Control Plane &amp; Worktrees</button>
+    <button class="tab" data-tab="handoff">2. Claude → Codex Handoff</button>
+    <button class="tab" data-tab="traps">3. Three Production Traps</button>
+    <button class="tab" data-tab="config">4. t3.json &amp; 1Password Secrets</button>
+  </div>
+
+  <div class="wrap">
+    <!-- TAB 1 -->
+    <div id="tab-control" class="panel active">
+      <div class="kpis">
+        <div class="kpi highlight">
+          <div class="lbl">Connected Providers</div>
+          <div class="val">10+ &amp; ACP</div>
+          <div class="note">Claude Code, Codex, Grok Build, Copilot, OpenCode</div>
+        </div>
+        <div class="kpi">
+          <div class="lbl">Isolated Git Worktrees</div>
+          <div class="val" style="color:#059669">3 / 3 Clean</div>
+          <div class="note">main untouched · 0 file collisions</div>
+        </div>
+        <div class="kpi">
+          <div class="lbl">Permission Mode</div>
+          <div class="val" style="color:#2563EB">Supervised</div>
+          <div class="note">Overrides unsafe Full access default</div>
+        </div>
+        <div class="kpi">
+          <div class="lbl">Remote Host Status</div>
+          <div class="val" style="color:#059669">Daemon Up</div>
+          <div class="note">T3 Connect + LAN direct (up to 2 GB)</div>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <h2>Active Agent Threads <span class="tag blue">Single Control Plane</span></h2>
+          <div class="thread-row selected">
+            <div>
+              <div class="t-title">Claude Code · OAuth Token Refresh</div>
+              <div class="t-meta">Worktree: <code>t3/claude-oauth-refresh</code> · Diff: +48 / -6 · Tests 12/12</div>
+            </div>
+            <span class="tag ok">READY FOR PR</span>
+          </div>
+          <div class="thread-row">
+            <div>
+              <div class="t-title">Codex · Stripe Webhook Retry Queue</div>
+              <div class="t-meta">Worktree: <code>t3/codex-stripe-retry</code> · Mode: <code>Supervised</code> · Hook: <code>pre-push</code></div>
+            </div>
+            <span class="tag warn" id="codex-state">AWAITING PHONE APPROVAL</span>
+          </div>
+          <div class="thread-row">
+            <div>
+              <div class="t-title">OpenCode (ACP v2) · Billing Invoice PDF Layout</div>
+              <div class="t-meta">Worktree: <code>t3/acp-invoice-pdf</code> · Local Subscription · Zero Token Markup</div>
+            </div>
+            <span class="tag blue">STREAMING</span>
+          </div>
+          <div class="thread-row">
+            <div>
+              <div class="t-title">Grok Build · Security &amp; Secret Reference Audit</div>
+              <div class="t-meta">Secrets: 2 × <code>op://</code> 1Password refs · Chat leaks: 0</div>
+            </div>
+            <span class="tag ok">VERIFIED</span>
+          </div>
+        </div>
+
+        <div class="phone">
+          <div class="phone-bar">
+            <span>T3 Code Mobile · iOS / Android</span>
+            <span>T3 Connect · LAN Direct</span>
+          </div>
+          <div class="phone-box">
+            <div style="font-size:12px;color:#FFC400;font-weight:800;letter-spacing:0.05em;">APPROVAL REQUIRED · SUPERVISED MODE</div>
+            <div style="font-size:16px;font-weight:900;margin-top:6px;">Codex wants to push PR with local Git hook</div>
+            <div class="phone-cmd">git push origin t3/codex-stripe-retry<br># triggers .git/hooks/pre-push</div>
+            <div style="font-size:12.5px;color:#CBD5E1;line-height:1.45;">
+              Below <strong>Full access</strong>, T3 Code pauses and names the exact branch and hook file before pushing.
+            </div>
+            <div class="btn-row">
+              <button class="btn approve" id="btn-approve">Approve on Phone</button>
+              <button class="btn deny" id="btn-deny">Decline</button>
+            </div>
+            <div class="status-banner" id="phone-status">Approved from Mobile · Pre-push hook verified &amp; PR opened!</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2 -->
+    <div id="tab-handoff" class="panel">
+      <div class="grid2">
+        <div class="card gold-ring">
+          <h2>Portable Handoff Budget: Claude Code → Codex <button class="toggle-btn" id="btn-repeat">Toggle: Repeat Constraints</button></h2>
+          <p style="font-size:14px;color:#475569;margin-top:0;">
+            When switching providers mid-thread, T3 Code transfers a budgeted slice of conversation history (<strong>1,950 / 6,800 tokens = 28.7%</strong>) and drops raw state.
+          </p>
+          <table>
+            <thead><tr><th>Thread Artifact</th><th>Tokens</th><th>Handoff Status</th></tr></thead>
+            <tbody>
+              <tr><td>Original Request</td><td>420</td><td><span class="tag ok">TRANSFERRED</span></td></tr>
+              <tr><td>Line Comments &amp; Page Annotations</td><td>380</td><td><span class="tag ok">TRANSFERRED FIRST</span></td></tr>
+              <tr><td>Recent User/Assistant Turns</td><td>1,150</td><td><span class="tag ok">TRANSFERRED</span></td></tr>
+              <tr><td>Model Reasoning Traces</td><td>2,400</td><td><span class="tag err">DROPPED</span></td></tr>
+              <tr><td>Raw Tool-Call State</td><td>1,850</td><td><span class="tag err">DROPPED</span></td></tr>
+              <tr><td>Binary Attachments</td><td>600</td><td><span class="tag err">DROPPED</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>Requirement Coverage After Switch</h2>
+          <div style="font-size:14px;font-weight:800;color:#475569;">Without Repeating Constraints in Next Message</div>
+          <div class="bar-track"><div class="bar-fill" id="bar-before" style="width:60%;background:#DC2626;"></div></div>
+          <div style="font-size:28px;font-weight:900;color:#DC2626;margin-bottom:22px;" id="cov-val">60% (3 / 5 requirements)</div>
+
+          <div style="font-size:14px;font-weight:800;color:#475569;">With Explicit Constraints in Handoff Prompt</div>
+          <div class="bar-track"><div class="bar-fill" id="bar-after" style="width:100%;background:#059669;"></div></div>
+          <div style="font-size:28px;font-weight:900;color:#059669;">100% (5 / 5 requirements)</div>
+
+          <div style="margin-top:18px;padding:14px;border-radius:12px;background:#FEF9C3;border:1.5px solid #FDE047;font-size:13.5px;font-weight:700;color:#854D0E;">
+            Rule from docs/user/portable-handoffs.md: Omitted history is referenced for on-demand lookup, but always repeat critical constraints in your next message.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3 -->
+    <div id="tab-traps" class="panel">
+      <div class="grid3">
+        <div class="card gold-ring">
+          <h2>Trap 1: Full Access Default <span class="tag err">HIGH RISK</span></h2>
+          <p style="font-size:14px;color:#475569;line-height:1.5;">
+            New T3 Code threads default to <strong>Full access</strong> — executing shell commands and Git pushes with <strong>0 approval prompts</strong>.
+          </p>
+          <div class="thread-row"><span>Default Mode</span><span class="tag err">2 unprompted runs</span></div>
+          <div class="thread-row"><span>Fix: Supervised + Policy</span><span class="tag ok">0 unprompted · hook gated</span></div>
+        </div>
+
+        <div class="card">
+          <h2>Trap 2: Window Close Kills Server <span class="tag warn">REMOTE</span></h2>
+          <p style="font-size:14px;color:#475569;line-height:1.5;">
+            Closing the last desktop window stops the local server and disconnects mobile/web unless <strong>Keep running in tray</strong> or the <strong>background service</strong> is active.
+          </p>
+          <div class="thread-row"><span>Window Closed (Default)</span><span class="tag err">Server Offline</span></div>
+          <div class="thread-row"><span>Fix: Daemon + Code Match</span><span class="tag ok">Online · Code Verified</span></div>
+        </div>
+
+        <div class="card">
+          <h2>Trap 3: Dropped Handoff State <span class="tag warn">CONTEXT</span></h2>
+          <p style="font-size:14px;color:#475569;line-height:1.5;">
+            Switching Claude Code → Codex mid-thread drops <strong>4,850 tokens</strong> of reasoning traces, raw tool state, and attachments.
+          </p>
+          <div class="thread-row"><span>Silent Handoff</span><span class="tag err">60% coverage</span></div>
+          <div class="thread-row"><span>Fix: Restate Constraints</span><span class="tag ok">100% coverage</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4 -->
+    <div id="tab-config" class="panel">
+      <div class="grid2">
+        <div class="card">
+          <h2>4-Tier Inheritance Resolver (<code>t3.json</code>)</h2>
+          <table>
+            <thead><tr><th>Setting</th><th>Resolved Value</th><th>Winning Tier</th></tr></thead>
+            <tbody>
+              <tr><td><code>permissionMode</code></td><td><strong>Supervised</strong></td><td><span class="tag blue">1. Project Override</span></td></tr>
+              <tr><td><code>t3Connect</code></td><td><strong>true</strong></td><td><span class="tag blue">2. Environment Setting</span></td></tr>
+              <tr><td><code>defaultThreadEnvMode</code></td><td><strong>worktree</strong></td><td><span class="tag ok">3. t3.json (Repo Root)</span></td></tr>
+              <tr><td><code>worktreeSubmodules</code></td><td><strong>top-level</strong></td><td><span class="tag ok">3. t3.json (Repo Root)</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>1Password <code>op://</code> &amp; Private Secret Cards</h2>
+          <div class="thread-row">
+            <div>
+              <div class="t-title">Billing API Reference</div>
+              <div class="t-meta"><code>op://Engineering/SyntheticBilling/api_token</code></div>
+            </div>
+            <span class="tag ok">VALID REF</span>
+          </div>
+          <div class="thread-row">
+            <div>
+              <div class="t-title">Source Control PR Token</div>
+              <div class="t-meta"><code>op://Engineering/SyntheticGitHub/pr_token</code></div>
+            </div>
+            <span class="tag ok">VALID REF</span>
+          </div>
+          <div class="thread-row">
+            <div>
+              <div class="t-title">Agent <code>request_secret</code> Card</div>
+              <div class="t-meta">Private card on Desktop/Web/Mobile · Never written to chat</div>
+            </div>
+            <span class="tag ok">0 CHAT LEAKS</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  document.getElementById('btn-approve').addEventListener('click', () => {
+    const st = document.getElementById('phone-status');
+    st.style.display = 'block';
+    const badge = document.getElementById('codex-state');
+    badge.textContent = 'PR APPROVED & PUSHED';
+    badge.className = 'tag ok';
+  });
+
+  document.getElementById('btn-deny').addEventListener('click', () => {
+    const st = document.getElementById('phone-status');
+    st.style.display = 'block';
+    st.style.background = '#7F1D1D';
+    st.style.color = '#FECACA';
+    st.textContent = 'Declined from Mobile · Git push cancelled cleanly.';
+  });
+
+  let repeated = false;
+  document.getElementById('btn-repeat').addEventListener('click', () => {
+    repeated = !repeated;
+    document.getElementById('bar-before').style.width = repeated ? '100%' : '60%';
+    document.getElementById('bar-before').style.background = repeated ? '#059669' : '#DC2626';
+    document.getElementById('cov-val').style.color = repeated ? '#059669' : '#DC2626';
+    document.getElementById('cov-val').textContent = repeated ? '100% (5 / 5 requirements — FIXED!)' : '60% (3 / 5 requirements)';
+  });
+</script>
+</body>
+</html>
